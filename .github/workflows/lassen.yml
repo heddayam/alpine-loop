@@ -21,11 +21,15 @@ jobs:
           config=tools/prepare/manifests/diablo.json
           target=.cache/$(jq -r .gmba.file "$config")
           mkdir -p "$(dirname "$target")"
-          curl -fsSL --retry 2 -A 'AlpineLoop/0.2 (https://github.com/heddayam/alpine-loop)' -e https://www.earthenv.org/mountains "$(jq -r .gmba.url "$config")" -o "$target" || {
-            curl -fsSL 'https://ilias.unibe.ch/ilias.php?baseClass=ilrepositorygui&cmdClass=ilobjcategorygui&cmdNode=yv%3Amu&item_ref_id=0&lang=en&ref_id=1000515' | grep -E 'title.*href|GMBA.*[vV]2|file_download|goto.*file_' | cut -c1-500
-            exit 1
-          }
-          echo "$(jq -r .gmba.sha256 "$config")  $target" | sha256sum -c -
+          url=$(jq -r .gmba.url "$config")
+          sha=$(jq -r .gmba.sha256 "$config")
+          for source in "$url" "https://storage.googleapis.com/${url#https://}" "https://s3.amazonaws.com/${url#https://}" "https://web.archive.org/web/20261007id_/$url"; do
+            echo "Checking archive $source"
+            if curl --connect-timeout 20 --max-time 180 -fsSL "$source" -o "$target" && echo "$sha  $target" | sha256sum -c -; then
+              exit 0
+            fi
+          done
+          exit 1
       - name: Install preparation dependencies
         run: |
           sudo apt-get update -qq
