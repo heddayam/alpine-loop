@@ -31,6 +31,28 @@ Only your selected regions download. Follow progress in **Jobs**, then open the 
 Downloaded regions and saved searches stay on your computer.
 Stop the app with `docker compose down`; run the startup command again to reopen it.
 
+## Compare snow conditions
+
+Turn on **Show snow depth** to see the daily estimate. In completed results,
+**Prefer snow** favors the longest continuous snowy stretch as a share of the
+walk, then greater total coverage and deeper snow. **Avoid snow** favors less
+coverage, then shallower snow. **Any snow depth** restores normal sorting.
+These preferences reorder saved hikes without changing your search limits.
+
+Coverage counts distance in cells with modeled depth above zero. Average depth
+includes bare ground and all return legs. Incomplete estimates rank last under
+either preference. Each time you reopen results, the app checks for recent
+data. Estimates older than 48 hours are flagged. If no grid is available for
+today or the previous two UTC dates, hikes remain available without estimates.
+
+The roughly 1 km grid can miss local conditions. Check winter access, trail
+closures and avalanche conditions separately.
+
+Snow data from the National Operational Hydrologic Remote Sensing Center (2004),
+[Snow Data Assimilation System (SNODAS) Data Products at NSIDC, Version 1](https://doi.org/10.7265/N5TB14TC),
+G02158, National Snow and Ice Data Center, Boulder, Colorado. Western subset of
+the masked daily snow depth grid, accessed December 28, 2026 for verification.
+
 [App details and development](docs/app-reference.md)
 
 [Cloudflare + Azure hosting](docs/hosting.md)
