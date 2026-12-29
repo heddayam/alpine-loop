@@ -6,10 +6,10 @@ HTTP ports on the VM; SSH is restricted to the deployment computer's public IP.
 
 ## Current release and development workflow
 
-Last verified live code on November 16, 2026 (Pacific time):
-`08c62f5b346240af9ecfcc0547b4cf84d84091bb` (Phone layout and results list rework).
+Last verified live code on December 28, 2026 (Pacific time):
+`767d083a8b2a86dcfcd2ab98cbf83e4beaf27efe` (Lassen and SNODAS snow estimates).
 The VM is `alpine-loop-01` in resource group `alpine-loop-prod`, West US 2.
-Its release directory is `/srv/alpine-loop/releases/08c62f5b3462`, selected by
+Its release directory is `/srv/alpine-loop/releases/767d083a8b2a`, selected by
 `/srv/alpine-loop/current`. Confirm the symlink and running app image before a
 new deployment; this record is not a live probe.
 
@@ -18,13 +18,19 @@ preparation are integrated into `main`. Use main as the normal base for new
 `codex/` work branches. The former hosting branch is retired; its integrated
 source remains in main's history.
 
-The November 16 (Pacific time) data release rebuilt all nine sections with
+The December 28 data release adds Lassen Volcanic National Park and vicinity
+with 143 starts. The other nine sections retain the file checksums from the
+November release. The live catalog has 10 sections and 10,304 starts. The
+pinned release is `data-v2-2026-12-28-lassen`, with catalog SHA-256
+`6cf445455b6ffb3df412eb25570929413ebc3ddad22170a09e0fc223edceeb72`.
+
+The November 16 (Pacific time) data release rebuilt the original nine sections with
 car reachability, gate and closure entrances, parking-lot labels and paved-walkway
 evidence rules, on top of the November 6 developed-land and supporting-network
-rules. 10,161 starts remain, including all 551 mapped trailheads; parking starts
-rise from 515 to 1,434. Local verification is recorded in
+rules. Those sections have 10,161 starts, including all 551 mapped trailheads.
+Parking starts rose from 515 to 1,434. Local verification is recorded in
 [`benchmarks/release-verification-2026-11-16.json`](../benchmarks/release-verification-2026-11-16.json).
-The pinned data release is `data-v2-2026-11-16-car-access`, with catalog SHA-256
+The previous data release was `data-v2-2026-11-16-car-access`, with catalog SHA-256
 `ff28157459ae85c6008b47f8f98178f1de666a78f1a4fae9ff62d9ada588b2a5`.
 Source integration alone does not deploy the site.
 
@@ -178,6 +184,20 @@ container's SQLite WAL through the host filesystem. Restarts interrupt active
 jobs and resume queued jobs rather than publishing partial results.
 
 ## Deployment verification
+
+On December 28, 2026, Azure Run Command deployed `767d083a8b2a` from
+`codex/snow`. The image and release symlink match. The app was replaced
+with no running or queued searches. The data mount, 27 completed jobs,
+two failed jobs, tunnel and environment file were preserved. Both public
+HTTPS hostnames passed health checks. All 10 sections were installed,
+driving areas were enabled and the developer access-point API returned 404.
+
+A public 1–10 mile Lassen search with 0–4,000 feet of gain checked all
+143 starts and returned 29 routes. The December 28 SNODAS layer, both
+snow rankings, route details and saved URL reload worked in the browser.
+The Hat Creek GPX parsed successfully with 166 track points.
+An independent visitor could read the completed search without management
+rights or history access. A foreign-origin mutation returned 403.
 
 The November 16 release `08c62f5b3462` reworks the phone layout (summary bar,
 search sheet, results and route sheets, flush drawing strip, card-style jobs) and
