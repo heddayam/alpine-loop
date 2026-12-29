@@ -1,0 +1,25 @@
+name: Prepare Lassen
+on:
+  push:
+    branches: [codex/lassen-volcanic]
+    paths: ['.github/workflows/lassen.yml', 'tools/prepare/**']
+permissions:
+  contents: read
+jobs:
+  lassen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check upstream data availability
+        run: |
+          df -h .
+          for url in $(jq -r '.gmba.url,.coverage.url' tools/prepare/manifests/diablo.json) https://download.geofabrik.de/north-america/us/california-261201.osm.pbf; do
+            curl --retry 2 -sSIL "$url" | grep -Ei '^HTTP/|^content-length'
+          done
+          curl -fsSL 'https://tnmaccess.nationalmap.gov/api/v1/products?datasets=National%20Elevation%20Dataset%20%28NED%29%201%2F3%20arc-second&bbox=-121.6,40.4,-121.4,40.6&prodFormats=GeoTIFF&max=10' | jq '.items[].downloadURL'
