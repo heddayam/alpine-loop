@@ -2314,3 +2314,19 @@ dialog::backdrop {
   .numeric-field[data-unit] { flex-wrap: wrap; row-gap: 8px; }
   .range-pair { flex-basis: 100%; }
 }
+
+.map-context .snow-control { display: flex; align-items: flex-start; flex-direction: column; }
+.snow-control small { color: var(--muted); font-size: 11px; }
+.snow-scale { display: flex; align-items: end; gap: 2px; }
+.snow-scale span { border-top: 8px solid; text-align: center; width: 29px; color: var(--ink); font-size: 11px; }
+.results-header > .snow-sort { align-items: center; margin-top: 6px; font-size: 11px; flex-wrap: wrap; }
+.snow-sort select { padding: 3px; border: 1px solid var(--control-border); background: white; color: var(--ink); font: inherit; font-size: 12px; }
+.snow-hint { font-size: 11px; margin-top: 4px; color: var(--muted); }
+.snow-summary, .route-snow { font-size: 12px; color: #245879; }
+.snow-summary { display: block; margin-top: 2px; }
+.route-snow { grid-column: 1 / -1; margin-top: 6px; }
+.route-snow p { color: var(--muted); }
+@media (max-width: 760px) {
+  .results-header { flex-wrap: wrap; row-gap: 4px; }
+  .results-header > .snow-sort { width: 100%; margin-top: 0; }
+}

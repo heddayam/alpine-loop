@@ -1,3 +1,4 @@
+import { useSnow } from "./Snow.js";
 import {
   useEffect,
   useRef,
@@ -120,6 +121,7 @@ export function App() {
   } | null>(null);
   const [viewedJob, setViewedJob] = useState<JobSnapshot>();
   const stars = useRouteStars(viewedJob);
+  const snow = useSnow(viewedJob);
   const [locations, setLocations] = useState<RouteLocation[]>([]);
   const [mapBounds, setMapBounds] = useState<Bounds>();
   const [resultScope, setResultScope] = useState<
@@ -843,6 +845,7 @@ export function App() {
           <RouteDock
             key={viewedJob.id}
             job={viewedJob}
+            snow={snow}
             regionNames={viewedRegions ?? ["Saved search"]}
             units={units}
             hidden={resultsCollapsed}
@@ -882,6 +885,7 @@ export function App() {
               }
             >
               <HikeMap
+                snow={snow}
                 browsing={!viewedJob}
                 devAccessPoints={dataset?.devAccessPoints === true}
                 units={units}
@@ -966,6 +970,7 @@ export function App() {
               ref={routeCard}
               route={selected}
               job={viewedJob}
+              snow={snow}
               units={units}
               error={routeError}
               starred={stars.ids.has(selectedId)}

@@ -1,3 +1,4 @@
+import type { SnowReport } from './snow.js';
 import { DEFAULT_ROAD_LIMITS, type SearchQuery } from './model.js';
 import { boundaryError } from './boundary.js';
 import { validGradeLimits, validHighPointRange } from './grade.js';
@@ -273,7 +274,7 @@ export async function createJobs(dataDirectory: string, directory: string, drivi
   }
   // Published results never change, so the whole-result reads behind opening a
   // result are kept for the few most recently opened jobs.
-  type Opened = { locations?: RouteLocation[]; paths?: IndexedPath[] };
+  type Opened = { snow?: SnowReport; locations?: RouteLocation[]; paths?: IndexedPath[] };
   const opened = new Map<string, Opened>();
   function remembered<K extends keyof Opened>(id: string, key: K, read: () => NonNullable<Opened[K]>): NonNullable<Opened[K]> {
     let entry = opened.get(id);
@@ -325,6 +326,11 @@ export async function createJobs(dataDirectory: string, directory: string, drivi
       return results(id, store => store.page(offset, sort, order));
     },
     locations: (id: string) => remembered(id, 'locations', () => results(id, store => store.locations())),
+    snow(id: string, date: string, grid: DataView) {
+      const entry = opened.get(id);
+      if (entry && entry.snow?.date !== date) delete entry.snow;
+      return remembered(id, 'snow', () => ({ date, routes: results(id, store => store.snow(grid)) }));
+    },
     paths(id: string, bounds: number[]) {
       if (bounds.length !== 4 || bounds.some(value => !Number.isFinite(value))
         || bounds[0]! > bounds[2]! || bounds[1]! > bounds[3]!

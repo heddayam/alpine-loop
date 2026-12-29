@@ -1,3 +1,4 @@
+import { SnowStatus, snowText, type SnowState } from "./Snow.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { routeName } from "../route-name.js";
 import type { JobSnapshot, RouteView } from "../model.js";
@@ -16,11 +17,12 @@ const startName = (route: RouteView) => {
 };
 
 export function RouteCard({
-  ref, route, job, units, error, starred, onToggleStar, onClose, onRetry, onProfileHover, onTrailHover,
+  ref, route, job, snow, units, error, starred, onToggleStar, onClose, onRetry, onProfileHover, onTrailHover,
 }: {
   ref?: Ref<HTMLElement>;
   route: RouteView | null;
   job: JobSnapshot;
+  snow?: SnowState;
   units: UnitSystem;
   error: string;
   starred: boolean;
@@ -151,6 +153,11 @@ export function RouteCard({
               </tbody></table>
               <ElevationProfile key={route.id} route={route} units={units} onHover={onProfileHover}
                 readoutTarget={readoutTarget} plotHeight={plotHeight} />
+              {snow && <div className="route-snow">
+                {snow.report && <strong>{snowText(snow.report.routes?.[route.id], units)} </strong>}
+                <SnowStatus snow={snow} />
+                {snow.report && <p>Whole-route estimate from ~1 km cells. Check local trail and avalanche conditions.</p>}
+              </div>}
               {!!trails.length && <footer ref={footer} className="route-card-footer">
                   <span ref={trailLabel} className="route-footer-label">Trails</span>
                   <ul ref={trailList} className={`trail-names${allTrails ? " is-expanded" : ""}`} id="route-trail-names">

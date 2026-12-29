@@ -1,3 +1,4 @@
+import { snowSpans, estimateSnow, type SnowEstimate } from './snow.js';
 import { DatabaseSync } from 'node:sqlite';
 import type { StoredRoute } from './data-format.js';
 import { MIN_LOOP_SIMILARITY } from './diversity.js';
@@ -120,6 +121,25 @@ export function createRouteStore(path: string, { writable = false } = {}) {
           }
           return { id, startId, startName, startPosition, trailNames, distance, gain, repetition, roadDistance, groupId, bounds, highPoint };
         });
+      },
+      snow(grid: DataView) {
+        const routes: Record<string, SnowEstimate | null> = {};
+        const trails = new Map<string, ReturnType<typeof snowSpans>>();
+        // Sample shared trail drawings once, then walk every step in order, including returns.
+        function* walk(steps: StoredRoute['sections']) {
+          for (const step of steps) {
+            const key = `${step.section}:${step.id}`;
+            let spans = trails.get(key);
+            if (!spans) trails.set(key, spans = snowSpans(shape(step), grid));
+            if (step.reverse) {
+              for (let i = spans.length - 1; i >= 0; i--) yield spans[i]!;
+            } else yield* spans;
+          }
+        }
+        for (const row of db.prepare(`SELECT r.id, r.steps FROM ${from}`).iterate()) {
+          routes[String(row.id)] = estimateSnow(walk(JSON.parse(String(row.steps))));
+        }
+        return routes;
       },
       /** Every shared trail drawing with its extent; callers filter by viewport. */
       paths(): IndexedPath[] {

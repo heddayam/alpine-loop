@@ -1,3 +1,4 @@
+import { SnowLayer, type SnowState } from "./Snow.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Map as MapLibreMap,
@@ -58,6 +59,7 @@ function peakElevationFeet(value: unknown): unknown {
   return value.map(peakElevationFeet);
 }
 export function HikeMap({
+  snow,
   units,
   browsing,
   devAccessPoints = false,
@@ -89,6 +91,7 @@ export function HikeMap({
   onFinishBoundary,
   onCancelBoundary,
 }: {
+  snow: SnowState;
   units: UnitSystem;
   browsing: boolean;
   devAccessPoints?: boolean;
@@ -683,6 +686,7 @@ export function HikeMap({
         </div>
       )}
       <div className={`map-context${drawingBoundary || choosingDriveOrigin ? " is-editing" : ""}`}>
+        <SnowLayer map={map} snow={snow} units={units} />
         {devAccessPoints && <AccessPoints map={map} enabled={browsing && !drawingBoundary && !choosingDriveOrigin} />}
         {(driveArea || boundary || selectedArea.coordinates.length > 0) && !drawingBoundary && !choosingDriveOrigin && <div className="search-area-control">
           <label>

@@ -1,3 +1,5 @@
+import { compareSnow, type SnowPreference } from "../snow.js";
+import { SnowStatus, snowText, type SnowState } from "./Snow.js";
 import { useMemo, useState } from "react";
 import { routeName } from "../route-name.js";
 import type {
@@ -28,6 +30,7 @@ export function compareHikes(a: RouteLocation, b: RouteLocation, sort: HikeSort,
 /** The comparison list remains available while a hike is inspected on the map. */
 export function RouteDock({
   job,
+  snow,
   regionNames,
   units,
   hidden,
@@ -47,6 +50,7 @@ export function RouteDock({
   onClear,
 }: {
   job: JobSnapshot;
+  snow?: SnowState;
   regionNames: string[];
   units: UnitSystem;
   hidden: boolean;
@@ -70,14 +74,18 @@ export function RouteDock({
   );
   const [descending, setDescending] = useState(false);
   const display = unitsFor(units);
+  const [preference, setPreference] = useState<SnowPreference>("any");
+  const estimates = snow?.report?.routes;
+  const ranked = preference !== "any" ? estimates : undefined;
   const { sorted, starred } = useMemo(() => {
-    const compare = (a: RouteLocation, b: RouteLocation) => compareHikes(a, b, sort, descending);
+    const compare = (a: RouteLocation, b: RouteLocation) =>
+      compareSnow(ranked?.[a.id], ranked?.[b.id], preference) || compareHikes(a, b, sort, descending);
     const pins = new Set(starredRoutes.map(route => route.id));
     return {
       sorted: routes.filter(route => !pins.has(route.id)).sort(compare),
       starred: [...starredRoutes].sort(compare),
     };
-  }, [routes, starredRoutes, sort, descending]);
+  }, [routes, starredRoutes, sort, descending, ranked, preference]);
   const row = (route: RouteLocation, index: number, size: number, pinned = false) => (
     <li key={route.id} className={pinned ? "has-star" : undefined} aria-posinset={index + 1} aria-setsize={size}>
       <button
@@ -103,6 +111,7 @@ export function RouteDock({
           </span>
           <span>{distanceText(stemDistance(route), units)}</span>
         </span>
+        {estimates && <span className="snow-summary">{snowText(estimates[route.id], units)}</span>}
       </button>
       {pinned && <button type="button" className="star-route row-star" aria-pressed="true"
         aria-label={`Unstar ${routeName(route)}`}
@@ -169,6 +178,15 @@ export function RouteDock({
             </button>
           </div>
         </div>
+        {snow && <div className="snow-sort">
+          <select aria-label="Snow preference" value={preference} onChange={e => setPreference(e.target.value as SnowPreference)}>
+            <option value="any">Any snow depth</option>
+            <option value="prefer">Prefer snow</option>
+            <option value="avoid">Avoid snow</option>
+          </select>
+          <SnowStatus snow={snow} />
+        </div>}
+        {ranked && <p className="snow-hint">{preference === "prefer" ? "Longest continuous snow cover by percentage first." : "Lowest snow cover first."} Columns break ties.</p>}
       </header>
       {/* Column labels appear once; every row lines its numbers up beneath them. */}
       <div className="results-columns" role="group" aria-label="Sort by column">
@@ -194,13 +212,13 @@ export function RouteDock({
               Starred <span className="starred-count">{starred.length}</span>
             </button>
             <div id="starred-routes" className="starred-list" hidden={starsCollapsed}>
-              <FixedList items={starred} rowHeight={52}>
+              <FixedList items={starred} rowHeight={estimates ? 70 : 52}>
                 {(route, index) => row(route, index, starred.length, true)}
               </FixedList>
             </div>
           </section>
         )}
-        <FixedList items={sorted} rowHeight={52}>
+        <FixedList items={sorted} rowHeight={estimates ? 70 : 52}>
           {(route, index) => row(route, index, sorted.length)}
         </FixedList>
         {!routes.length && (

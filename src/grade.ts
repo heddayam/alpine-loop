@@ -30,7 +30,7 @@ export function validGradeLimits(value: unknown): value is GradeLimits {
 export type ProfileSample = { distance: number; position: Position };
 
 /** Horizontal distance uses the same Earth diameter as prepared trail lengths. */
-function horizontalDistance(a: Position, b: Position): number {
+export function horizontalDistance(a: Position, b: Position): number {
   const radians = Math.PI / 180;
   const from = a[1] * radians, to = b[1] * radians;
   const h = Math.sin((to - from) / 2) ** 2 + Math.cos(from) * Math.cos(to)

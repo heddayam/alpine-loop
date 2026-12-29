@@ -1,3 +1,4 @@
+import { snowSource } from './snodas.js';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { relative, resolve, sep } from 'node:path';
@@ -10,7 +11,7 @@ import { createHostedAccess, type HostingOptions } from './hosted-access.js';
 import type { Bounds, JobSnapshot, ResultSort, SortOrder } from './model.js';
 import type { FastifyRequest } from 'fastify';
 
-export async function createApp(directory: string, clientDirectory?: string, jobDirectory = resolve('.local-data/jobs'), hosting: HostingOptions = {}, driving: DrivingOptions = {}) {
+export async function createApp(directory: string, clientDirectory?: string, jobDirectory = resolve('.local-data/jobs'), hosting: HostingOptions = {}, driving: DrivingOptions = {}, snow = snowSource()) {
   const access = createHostedAccess(hosting);
   const devAccessPoints = !access && process.env.ALPINE_DEV_ACCESS_POINTS === '1';
   // Saved jobs remain usable even when the prepared catalog has been removed.
@@ -60,6 +61,23 @@ export async function createApp(directory: string, clientDirectory?: string, job
     if (access) throw new RequestError('Trail data is installed by the site administrator. This area is currently unavailable for new searches.', 503);
   };
   app.get('/health', async () => ({ status: 'ok' }));
+  const currentSnow = async () => {
+    const snapshot = await snow();
+    if (!snapshot) throw new RequestError('Recent SNODAS snow depths are unavailable.', 503);
+    return snapshot;
+  };
+  app.get('/api/snow', async () => ({ date: (await currentSnow()).date }));
+  app.get<{ Params: { date: string } }>('/api/snow/:date/grid', async (request, reply) => {
+    const snapshot = await currentSnow();
+    if (snapshot.date !== request.params.date) throw new RequestError('Snow depths have changed. Refresh the map.', 409);
+    return reply.type('application/octet-stream').header('Content-Encoding', 'gzip').send(snapshot.compressed);
+  });
+  app.get<{ Params: { id: string } }>('/api/jobs/:id/snow', async request => {
+    const { id } = request.params;
+    if (jobs.get(id, false).status !== 'completed') throw new RequestError('Snow estimates require completed results.', 409);
+    const { date, grid } = await currentSnow();
+    return jobs.snow(id, date, grid);
+  });
   app.get('/api/catalog', async () => {
     const catalog = { ...await (await availableData()).view(), driveTimeAvailable: jobs.driveTimeAvailable, devAccessPoints };
     return access ? { ...catalog, hosted: true } : catalog;
