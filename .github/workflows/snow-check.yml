@@ -1,0 +1,25 @@
+name: Check SNODAS
+on:
+  push:
+    branches: [codex/snow]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  snow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Inspect the latest daily depth header
+        run: |
+          date -u
+          for ago in 0 1 2 3; do
+            stamp=$(date -u -d "$ago days ago" +%Y/%m_%b/SNODAS_%Y%m%d.tar)
+            if curl -fSL --max-time 80 -o daily.tar "https://noaadata.apps.nsidc.org/NOAA/G02158/masked/$stamp"; then
+              tar tf daily.tar
+              tar xf daily.tar --wildcards '*1036*.Hdr.gz' || tar xf daily.tar --wildcards '*1036*.txt.gz'
+              zcat *1036*gz
+              exit 0
+            fi
+          done
+          exit 1
