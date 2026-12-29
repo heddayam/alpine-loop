@@ -1,0 +1,56 @@
+{
+  "name": "Lassen Volcanic National Park & vicinity",
+  "regionId": "16933",
+  "state": "CA",
+  "sourceDate": "2026-12-01",
+  "gmba": {
+    "file": "sources/gmba-standard-all/GMBA_Inventory_v2.0_standard.zip",
+    "url": "https://data.earthenv.org/mountains/standard/GMBA_Inventory_v2.0_standard.zip",
+    "sha256": "3d67de8143beba5ce427cb2c3041194079fe070b371ac0a2bce91f3bc62d9d27"
+  },
+  "coverage": {
+    "file": "sources/census-states-2024/3e81cbb6cf5f60d9b01ef3e730afa14d61ce5f784252a0b33a696135e71447bc/cb_2024_us_state_500k.zip",
+    "url": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_state_500k.zip",
+    "sha256": "3e81cbb6cf5f60d9b01ef3e730afa14d61ce5f784252a0b33a696135e71447bc"
+  },
+  "osm": {
+    "file": "sources/geofabrik-california-osm/california-261201.osm.pbf",
+    "url": "https://download.geofabrik.de/north-america/us/california-261201.osm.pbf",
+    "sha256": "b494791b29837a743c84f5e25bbcb90b8238e8da30f0eb5f9ae483eea5b11915"
+  },
+  "elevation": [
+    {
+      "file": "sources/usgs-3dep-regions/USGS_13_n41w123_20260601.tif",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n41w123/USGS_13_n41w123_20260601.tif",
+      "sha256": "149e5b640ecaab235ce0041e6143a712a78992d062f78989979417d9d203824d",
+      "bounds": [
+        -123,
+        40,
+        -122,
+        41
+      ]
+    },
+    {
+      "file": "sources/usgs-3dep-regions/USGS_13_n41w122_20260601.tif",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n41w122/USGS_13_n41w122_20260601.tif",
+      "sha256": "ada363b4359af3e9494dad3f00c322c6fb1d8090db520fecf0918552ad8e68f6",
+      "bounds": [
+        -122,
+        40,
+        -121,
+        41
+      ]
+    },
+    {
+      "file": "sources/usgs-3dep-regions/USGS_13_n41w121_20260601.tif",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n41w121/USGS_13_n41w121_20260601.tif",
+      "sha256": "fd5bb85cd29d16e3ada06771f5bcafaaf141f2be8aa4a12fb09e5604a6857c5e",
+      "bounds": [
+        -121,
+        40,
+        -120,
+        41
+      ]
+    }
+  ]
+}

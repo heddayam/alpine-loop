@@ -1,0 +1,61 @@
+name: Publish verified Lassen coverage
+on:
+  push:
+    branches: [codex/snow]
+    paths: [.github/workflows/publish-lassen.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: washington-california-lassen
+          run-id: 52452657286
+          github-token: ${{ github.token }}
+          path: combined
+      - name: Verify release data
+        env:
+          TAG: data-v2-2026-12-28-lassen
+        run: |
+          npm ci
+          npm run build
+          npm run typecheck
+          node scripts/package-data.mjs combined release "$GITHUB_REPOSITORY" "$TAG"
+          (cd release && sha256sum -c SHA256SUMS)
+          curl -fsSL --retry 3 "$(jq -r .catalogUrl scripts/data-release.json)" > old.json
+          echo "$(jq -r .catalogSha256 scripts/data-release.json)  old.json" | sha256sum -c -
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import old from './old.json' with {type: 'json'}
+          import next from './release/catalog.json' with {type:'json'}
+          assert.equal(next.sections.length,10)
+          assert.equal(next.sections.find(s=>s.id==='mountain-b83293c2fccfa3f7be3dc714').startCount,143)
+          for(const section of old.sections){
+            const updated=next.sections.find(s=>s.id===section.id)
+            assert.equal(updated.startCount,section.startCount)
+            for (const [family,file] of Object.entries(section.files)) {
+              assert.equal(updated.files[family].sha256,file.sha256)
+              assert.equal(updated.files[family].path,file.path)
+            }
+          }
+          console.log('Verified all sections',next.info.startCount)
+          JS
+      - name: Publish data and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: data-v2-2026-12-28-lassen
+        run: |
+          gh release create "$TAG" release/* --target "$GITHUB_SHA" --title 'Alpine Loop trail data with Lassen Volcanic National Park' --notes-file release/DATA.md --latest=false
+          cat release/data-release.json
+          curl -fsSL --retry-all-errors --retry 5 "$(jq -r .catalogUrl release/data-release.json)" > published.json
+          cmp published.json release/catalog.json
