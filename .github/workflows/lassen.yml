@@ -23,13 +23,8 @@ jobs:
           mkdir -p "$(dirname "$target")"
           url=$(jq -r .gmba.url "$config")
           sha=$(jq -r .gmba.sha256 "$config")
-          for source in "$url" "https://storage.googleapis.com/${url#https://}" "https://s3.amazonaws.com/${url#https://}" "https://web.archive.org/web/20261007id_/$url"; do
-            echo "Checking archive $source"
-            if curl --connect-timeout 20 --max-time 180 -fsSL "$source" -o "$target" && echo "$sha  $target" | sha256sum -c -; then
-              exit 0
-            fi
-          done
-          exit 1
+          curl -fsSL --connect-timeout 45 --max-time 1800 --retry 2 --retry-delay 10 "https://web.archive.org/web/20261007id_/$url" -o "$target"
+          echo "$sha  $target" | sha256sum -c -
       - name: Install preparation dependencies
         run: |
           sudo apt-get update -qq
@@ -121,3 +116,69 @@ jobs:
             lassen.json
           retention-days: 7
           if-no-files-found: error
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the app and install existing sections from the pinned catalog
+        run: |
+          npm ci
+          npm run build
+          npm run typecheck
+          node --test tests/data/compose-catalog.test.mjs
+          node --input-type=module <<'JS'
+          import {installCatalog} from './scripts/install-data.mjs';
+          import release from './scripts/data-release.json' with {type:'json'};
+          await installCatalog('published',release);
+          JS
+          ALPINE_DATA=published node scripts/install-hosted-data.mjs
+          node scripts/compose-catalog.mjs --name 'Washington and California mountains' --output combined published lassen
+      - name: Verify the Lassen search and GPX in the running app
+        run: |
+          ALPINE_DATA=combined ALPINE_JOBS=.local-data/test-jobs PORT=34821 npm start &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 25 --retry-connrefused --retry-delay 2 http://127.0.0.1:34821/health
+          node --input-type=module <<'JS'
+          import {strict as assert} from 'node:assert';
+          import {setTimeout as wait} from 'node:timers/promises';
+          const base = 'http://127.0.0.1:34821/api';
+          async function api(path, body) {
+            const res = await fetch(base+path, body && {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+            if (!res.ok) throw Error(await res.text());
+            return res.json();
+          }
+          const catalog = await api('/catalog');
+          const lassen = catalog.sections.filter(s => s.regionId === '16933' && s.state === 'CA');
+          assert(lassen.length && !catalog.unavailable?.length);
+          assert(catalog.sections.every(s => s.installed));
+          assert.equal(catalog.sections.length, lassen.length+9);
+          const starts = lassen.reduce((n,s) => n+s.startCount,0);
+          assert(starts>0);
+          const query = {sections:lassen.map(s=>s.id),distance:[2000,16000],gain:[0,1200],repetition:0.2,includeUnknown:true};
+          let job = await api('/jobs',query);
+          const path = '/jobs/'+job.id;
+          while(['queued','running'].includes(job.status)){
+            await wait(500);
+            job = await api(path+'?inputs=false');
+          }
+          console.log(JSON.stringify({query,starts,status:job.status,progress:job.progress,groups:job.groupCount,routes:job.routeCount,reason:job.reason}));
+          assert.equal(job.status,'completed');
+          assert.equal(job.progress.completedStarts,starts);
+          assert(job.routeCount > 0);
+          const {routes} = await api(path+'/results');
+          assert(routes.length);
+          for(const r of routes) {
+            assert(r.distance >= 2000 && r.distance <= 16000 && r.gain >= 0 && r.gain <= 1200 && r.repetition <= 0.2);
+          }
+          const route=routes[0];
+          const gpx=await fetch(base+path+'/routes/'+route.id+'.gpx');
+          assert(gpx.ok && (await gpx.text()).includes('<trkpt'));
+          console.log('GPX verified',route.startName,route.trailNames,route.distance,route.gain);
+
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: washington-california-lassen
+          path: combined/
+          if-no-files-found: error
+          retention-days: 14
