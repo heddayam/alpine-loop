@@ -12,14 +12,15 @@ export function useSnow(job?: JobSnapshot) {
   const [result, setResult] = useState<{ url: string; report?: SnowReport }>();
   const url = job ? savedResultsURL(job, "snow") : visible ? "/api/snow" : "";
   useEffect(() => {
-    if (!url) return;
+    if (!url) { setResult(undefined); return; }
     const controller = new AbortController();
     const { signal } = controller;
     let timer: number;
     async function refresh() {
       const report = await request<SnowReport>(url, signal).catch(() => undefined);
       if (signal.aborted) return;
-      setResult({ url, report });
+      setResult(previous => previous?.url === url && previous.report?.date === report?.date
+        ? previous : { url, report });
       timer = window.setTimeout(refresh, report ? 3600000 : 300000);
     }
     void refresh();
@@ -38,8 +39,8 @@ export function SnowStatus({ snow }: { snow: SnowState }) {
   if (!date) return snow.failed ? <span>Snow unavailable <button type="button" onClick={snow.retry}>Retry</button></span> : <>Loading snow…</>;
   const stale = Date.now() - Date.parse(date + "T06:00:00Z") > 48 * 3600000;
   return <a href="https://nsidc.org/data/g02158/versions/1" target="_blank" rel="noopener noreferrer"
-    title="Daily snow depth estimate at 06:00 UTC. Grid cells are about 1 km across.">
-    SNODAS {date}{stale && " (stale)"}
+    title="Daily snow depth estimate at 06:00 UTC. Snow cover counts any modeled depth above zero in roughly 1 km cells.">
+    SNODAS est. {date}{stale && " (stale)"}
   </a>;
 }
 
@@ -49,11 +50,14 @@ function depth(mm: number, units: UnitSystem) {
 }
 const unit = (units: UnitSystem) => units === "metric" ? "cm" : "in";
 
+export function snowPercent(fraction: number) {
+  const percent = 100 * fraction;
+  return percent > 0 && percent < 1 ? "<1" : percent > 99 && percent < 100 ? ">99" : Math.round(percent);
+}
+
 export function snowText(estimate: SnowEstimate | null | undefined, units: UnitSystem) {
   if (!estimate) return "Snow estimate incomplete";
-  const percent = 100 * estimate.coverage;
-  const coverage = percent > 0 && percent < 1 ? "<1" : percent > 99 && percent < 100 ? ">99" : Math.round(percent);
-  return `${coverage}% snow cover, ${depth(estimate.meanMm, units)} ${unit(units)} avg depth`;
+  return `${snowPercent(estimate.coverage)}% snow cover, ${depth(estimate.meanMm, units)} ${unit(units)} avg depth`;
 }
 
 const thresholds = [150, 300, 600, 1200];

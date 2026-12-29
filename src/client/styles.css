@@ -2322,7 +2322,7 @@ dialog::backdrop {
 .results-header > .snow-sort { align-items: center; margin-top: 6px; font-size: 11px; flex-wrap: wrap; }
 .snow-sort select { padding: 3px; border: 1px solid var(--control-border); background: white; color: var(--ink); font: inherit; font-size: 12px; }
 .snow-hint { font-size: 11px; margin-top: 4px; color: var(--muted); }
-.snow-summary, .route-snow { font-size: 12px; color: #245879; }
+.snow-summary, .route-snow { font-size: 12px; color: var(--action); }
 .snow-summary { display: block; margin-top: 2px; }
 .route-snow { grid-column: 1 / -1; margin-top: 6px; }
 .route-snow p { color: var(--muted); }

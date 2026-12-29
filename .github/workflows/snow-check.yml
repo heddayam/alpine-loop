@@ -25,11 +25,13 @@ jobs:
       - run: npm ci && npm run build && npm run typecheck
       - name: Live snow and Lassen route check
         run: |
-          npm install --prefix /tmp/check puppeteer-core
+          node_modules/.bin/vitest run tests/client tests/runtime/{snow,route-store,hosted-access}.test.ts
+          npm install --prefix /tmp/check puppeteer-core pngjs
           ALPINE_DATA=combined ALPINE_JOBS=.local-data/test-jobs PORT=34821 npm start &
           curl -sfS --retry-connrefused --retry 25 --retry-delay 2 http://127.0.0.1:34821/health
           cat > /tmp/check/check.mjs <<'JS'
           import puppeteer from 'puppeteer-core';
+          import {PNG} from 'pngjs';
           import assert from 'node:assert/strict';
           const base='http://127.0.0.1:34821';
           async function get(url,opts){
@@ -61,14 +63,28 @@ jobs:
           try {
             await page.goto(base+'/?job='+job.id,{waitUntil:'domcontentloaded'});
             await page.waitForSelector('.snow-summary');
+            const mapPixels=async()=>{
+              await new Promise(done=>setTimeout(done,1300));
+              const png=PNG.sync.read(await page.screenshot({clip:{x:640,y:290,width:510,height:375}}));
+              let blue=0;
+              for(let i=0;i<png.data.length;i+=4) if(png.data[i+2]-png.data[i]>40) blue++;
+              return blue;
+            };
+            const before=await mapPixels();
             await page.click('.snow-control input');
             await page.waitForSelector('.snow-scale',{timeout:45000});
+            const after=await mapPixels();
+            console.log('Blue and purple map pixels before and after overlay',before,after);
+            assert.ok(after>before+2000);
             await page.evaluate(()=>Array.from(document.querySelectorAll('.view-toggle button')).find(b=>b.innerText==='All').click());
             for (const preference of ['prefer','avoid','any']) {
               await page.select('.snow-sort select',preference);
               await new Promise(done=>setTimeout(done,450));
               const first=await page.$eval('.hike-select',el=>el.id.slice(5));
               console.log('First route',preference,first,snow.routes[first]);
+              if(Object.values(snow.routes).every(r=>r.coverage===1) && preference!=='any'){
+                assert.equal(snow.routes[first].meanMm,Math[preference==='prefer'?'max':'min'](...Object.values(snow.routes).map(r=>r.meanMm)));
+              }
               if(preference==='prefer') assert.equal(snow.routes[first].longest,Math.max(...Object.values(snow.routes).map(r=>r.longest)));
               if(preference==='avoid') assert.equal(snow.routes[first].coverage,Math.min(...Object.values(snow.routes).map(r=>r.coverage)));
             }
@@ -77,6 +93,9 @@ jobs:
             console.log(await page.$eval('.route-snow',el=>el.innerText));
             await page.click('.snow-control input');
             await page.waitForSelector('.snow-scale',{hidden:true});
+            await page.setViewport({width:390,height:844});
+            await new Promise(done=>setTimeout(done,500));
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
             assert.deepEqual(errors,[]);
           } finally {
             console.log((await page.evaluate(()=>document.body.innerText)).slice(-1700));

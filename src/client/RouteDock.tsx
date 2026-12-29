@@ -186,7 +186,7 @@ export function RouteDock({
           </select>
           <SnowStatus snow={snow} />
         </div>}
-        {ranked && <p className="snow-hint">{preference === "prefer" ? "Longest continuous snow cover by percentage first." : "Lowest snow cover first."} Columns break ties.</p>}
+        {ranked && <p className="snow-hint">{preference === "prefer" ? "Largest continuous snowy share, then deeper snow." : "Least snow cover, then shallower snow."} Columns break ties.</p>}
       </header>
       {/* Column labels appear once; every row lines its numbers up beneath them. */}
       <div className="results-columns" role="group" aria-label="Sort by column">
