@@ -6,7 +6,7 @@ DEMs, install Python, or configure a source catalog.
 
 Pinned GMBA Mountain Inventory v2.0 **standard** polygons supply the outer
 mountain footprint. The Cascades and Olympics use the 300-selection archive;
-the Bay Area manifests select named subranges from the full standard archive.
+the California manifests select named subranges from the full standard archive.
 A named inventory ID is intersected with the published
 Census state outline, transformed into WGS84. The GMBA polygon is not simplified,
 and no custom terrain classifier or per-hike mountain-core test is added.
@@ -35,14 +35,25 @@ Additional source manifests are committed in `manifests/`:
 | `santa-cruz.json` | Santa Cruz Mountains | 11806 | CA |
 | `diablo.json` | Diablo Range & East Bay | 17046 | CA |
 | `sonoma-marin.json` | Sonoma–Marin Coast | 17173 | CA |
+| `lassen.json` | Lassen Peak Area | 16933 | CA |
 
 Pass the same `--manifest tools/prepare/manifests/NAME.json` to both `plan`
 and `build`, choosing a separate plan file and new output directory for each.
-These manifests pin August 1, 2026 OSM sources and complete intersecting 3DEP
-products. The Bay Area ranges retain their complete GMBA extents, including
-parts beyond the immediate Bay Area; San Bruno Mountain lies outside these
-standard polygons. Source identity, exact geometry and the 700,000-segment
+Lassen uses the December 1, 2026 California OSM snapshot and three USGS 3DEP
+tiles. The other manifests use August 1, 2026 OSM sources. The Bay Area ranges
+retain their complete GMBA extents, including parts beyond the immediate Bay
+Area. San Bruno Mountain lies outside these standard polygons.
+Source identity, exact geometry and the 700,000-segment
 capacity policy determine any necessary highway partitions.
+
+**Lassen Volcanic National Park & vicinity** covers the full GMBA Lassen Peak
+Area, including Manzanita Lake, Summit Lake, Bumpass Hell and Cinder Cone.
+The [verified build](https://github.com/heddayam/alpine-loop/actions/runs/52452657286)
+counted 145,240 candidate segments and produced one section with 143 starts.
+If EarthEnv
+rejects the download, the [archived standard inventory](https://web.archive.org/web/20261007id_/https://data.earthenv.org/mountains/standard/GMBA_Inventory_v2.0_standard.zip)
+matches the manifest checksum. Cache it at the manifest's `gmba.file` path
+under the source root before planning. The compiler checks the hash on every plan.
 
 Combine complete independent builds with `scripts/compose-catalog.mjs`; see
 [local catalog composition](../../docs/catalog-composition.md). Existing section
