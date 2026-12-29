@@ -16,6 +16,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Retrieve the public GMBA inventory and verify against the Bay Area pin
+        run: |
+          config=tools/prepare/manifests/diablo.json
+          target=.cache/$(jq -r .gmba.file "$config")
+          mkdir -p "$(dirname "$target")"
+          curl -fsSL --retry 2 -A 'AlpineLoop/0.2 (https://github.com/heddayam/alpine-loop)' -e https://www.earthenv.org/mountains "$(jq -r .gmba.url "$config")" -o "$target" || {
+            curl -fsSL 'https://ilias.unibe.ch/ilias.php?baseClass=ilrepositorygui&cmdClass=ilobjcategorygui&cmdNode=yv%3Amu&item_ref_id=0&lang=en&ref_id=1000515' | grep -E 'title.*href|GMBA.*[vV]2|file_download|goto.*file_' | cut -c1-500
+            exit 1
+          }
+          echo "$(jq -r .gmba.sha256 "$config")  $target" | sha256sum -c -
       - name: Install preparation dependencies
         run: |
           sudo apt-get update -qq
@@ -45,7 +55,7 @@ jobs:
               print(path, path.stat().st_size, sha(path), flush=True)
               return dict(file=relative, url=url, sha256=sha(path))
 
-          for key in ("gmba", "coverage"):
+          for key in ("coverage",):
               data = ca[key]
               if download(data["url"], data["file"]) != data:
                   raise ValueError("Source checksum mismatch: " + key)
